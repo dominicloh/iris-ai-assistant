@@ -6,6 +6,7 @@ We verify the token's signature with Supabase's PUBLIC key, so no secret is
 needed here, and then trust the user ID inside it.
 """
 
+import logging
 import os
 
 import jwt
@@ -52,12 +53,15 @@ def get_current_user(
             algorithms=ALLOWED_ALGORITHMS,
             audience="authenticated",          # tokens meant for signed-in users
             issuer=f"{supabase_url()}/auth/v1",  # tokens issued by YOUR project
+            leeway=30,  # tolerate small clock differences with Supabase
             options={"require": ["exp", "sub"]},
         )
     except jwt.PyJWKClientConnectionError as exc:
         raise HTTPException(status_code=503, detail="Could not reach the sign-in service.") from exc
     except jwt.PyJWTError as exc:
+        logging.getLogger("iris").warning("token rejected: %s: %s", type(exc).__name__, exc)
         # Bad signature, expired, wrong audience/issuer, malformed... all the same to the caller.
         raise HTTPException(status_code=401, detail="Your session is invalid or has expired. Please sign in again.") from exc
 
-    return {"id": claims["sub"], "email": claims.get("email")}
+    # The raw token is passed on so the database can apply its own per-user rules.
+    return {"id": claims["sub"], "email": claims.get("email"), "token": credentials.credentials}

@@ -13,3 +13,40 @@
 .sign-out { margin-left: auto; border: 1px solid #dbd6df; background: #fff; border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 700; color: #5a4a70; }
 .sign-out:hover { border-color: #b8a8ce; }
 .sidebar-footer > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Saved chats in the sidebar */
+.sidebar-top { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.convo-list { flex: 1; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; margin: 0 -4px; padding: 0 4px 8px; }
+.convo-item { display: flex; align-items: center; border-radius: 10px; }
+.convo-item:hover { background: #e9e5ee; }
+.convo-active, .convo-active:hover { background: #e2dbea; }
+.convo-open { flex: 1; min-width: 0; border: 0; background: none; text-align: left; padding: 10px 12px; font-size: 13px; color: #3d3549; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.convo-active .convo-open { font-weight: 700; color: #4c3c63; }
+.convo-delete { border: 0; background: none; color: #8a8490; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 8px; visibility: hidden; }
+.convo-item:hover .convo-delete, .convo-active .convo-delete { visibility: visible; }
+.convo-delete:hover { color: #ad4559; }
+.convo-empty { margin: 4px 13px; color: #665e6c; font-size: 12px; line-height: 1.5; }
+
+/* "..." menu and pop-up windows for rename / delete */
+.convo-more { border: 0; background: none; color: #6f6877; font-size: 18px; line-height: 1; padding: 6px 10px; border-radius: 8px; visibility: hidden; }
+.convo-item:hover .convo-more, .convo-active .convo-more, .convo-menu-open .convo-more { visibility: visible; }
+.convo-more:hover { background: #d9d2e1; }
+.convo-menu-open { background: #e9e5ee; }
+@media (hover: none) { .convo-more { visibility: visible; } }
+.convo-menu { position: fixed; z-index: 60; width: 160px; background: #fff; border: 1px solid #e1dbe6; border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px #2d1e3826; }
+.convo-menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 8px; font-size: 13px; color: #3d3549; }
+.convo-menu button:hover { background: #f1edf5; }
+.convo-menu .convo-menu-danger { color: #ad4559; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: #211c3299; }
+.dialog { width: min(100%, 400px); background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 20px 60px #1d123066; }
+.dialog h2 { margin: 0 0 14px; font: 700 18px Manrope, sans-serif; color: #27253a; }
+.dialog-text { margin: 0 0 6px; color: #51495a; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.dialog-input { width: 100%; border: 1px solid #ded8e1; border-radius: 10px; padding: 11px 12px; font: inherit; font-size: 14px; color: #35313c; outline: 0; }
+.dialog-input:focus { border-color: #8969b0; box-shadow: 0 0 0 3px #8969b020; }
+.dialog-error { margin: 10px 0 0; color: #ad4559; font-size: 13px; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+.dialog-actions button { border-radius: 10px; padding: 10px 16px; font-size: 13px; font-weight: 700; border: 1px solid transparent; }
+.dialog-secondary { background: #fff; border-color: #dbd6df !important; color: #4c3c63; }
+.dialog-primary { background: #8969b0; color: #fff; }
+.dialog-danger { background: #c0455a; color: #fff; }
+.dialog-actions button:disabled { opacity: .5; cursor: default; }

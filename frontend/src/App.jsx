@@ -1,5 +1,8 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabaseClient.js";
+import ConversationList from "./ConversationList.jsx";
+import { deleteConversation, loadConversation, renameConversation } from "./api.js";
+import { useConversations } from "./useConversations.js";
 
 const examples = [
   "The scale reads high after calibration. What should I check?",
@@ -63,6 +66,8 @@ export default function App({ session }) {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [conversationId, setConversationId] = useState(null);
+  const { conversations, listError, noteActivity, renameInList, removeFromList } = useConversations();
   const endRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -91,7 +96,7 @@ if (!token) { await supabase.auth.signOut(); return; }
 const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ question: trimmed, history }),
+        body: JSON.stringify({ question: trimmed, history, conversation_id: conversationId }),
       });
       if (response.status === 401) { await supabase.auth.signOut(); return; }
 if (!response.ok) {
@@ -99,6 +104,10 @@ if (!response.ok) {
         throw new Error(problem.detail || "The server could not answer this question.");
       }
       const data = await response.json();
+      if (data.conversation_id) {
+        setConversationId(data.conversation_id);
+        noteActivity(data.conversation_id, data.title || trimmed);
+      }
       setMessages((current) => [...current, {
         role: "assistant",
         text: data.answer,
@@ -128,8 +137,36 @@ if (!response.ok) {
     sendQuestion(question);
   }
 
+  async function openConversation(id) {
+    if (loading || id === conversationId) return;
+    setSidebarOpen(false);
+    try {
+      setMessages(await loadConversation(id));
+      setConversationId(id);
+    } catch (error) {
+      setMessages([{ role: "assistant", text: "Could not open that chat. " + error.message, error: true }]);
+    }
+  }
+
+  async function renameChat(id, title) {
+    await renameConversation(id, title); // throws on failure; the rename window shows the problem
+    renameInList(id, title);
+  }
+
+  async function deleteChat(id) {
+    
+    try {
+      await deleteConversation(id);
+      removeFromList(id);
+      if (id === conversationId) startNewChat();
+    } catch (error) {
+      throw error; // the confirmation window shows the problem
+    }
+  }
+
   function startNewChat() {
     setMessages([]);
+    setConversationId(null);
     setQuestion("");
     setSidebarOpen(false);
     inputRef.current?.focus();
@@ -142,8 +179,8 @@ if (!response.ok) {
         <div className="sidebar-top">
           <div className="brand"><IrisMark /><span>Iris<span className="brand-period">.</span></span></div>
           <button className="new-chat" onClick={startNewChat}><PlusIcon /> New chat</button>
-          <div className="sidebar-label">YOUR WORKSPACE</div>
-          <div className="workspace-item"><span className="workspace-dot" /> Engineering assistant</div>
+          <div className="sidebar-label">RECENT CHATS</div>
+          <ConversationList conversations={conversations} listError={listError} activeId={conversationId} onOpen={openConversation} onDelete={deleteChat} onRename={renameChat} />
         </div>
         <div className="sidebar-bottom">
           <div className="practice-note"><span className="note-sparkle">✳</span><strong>Practice workspace</strong><span>Using fictional troubleshooting examples only.</span></div>

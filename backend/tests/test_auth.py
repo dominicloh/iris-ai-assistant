@@ -47,7 +47,7 @@ def bearer(t): return {"Authorization": f"Bearer {t}"}
 def test_valid_token_allowed(): assert post(bearer(token())).status_code == 200
 def test_no_token_rejected(): assert post().status_code == 401
 def test_garbage_rejected(): assert post(bearer("nonsense")).status_code == 401
-def test_expired_rejected(): assert post(bearer(token(exp=int(time.time()) - 5))).status_code == 401
+def test_expired_rejected(): assert post(bearer(token(exp=int(time.time()) - 120))).status_code == 401
 def test_wrong_signature_rejected(): assert post(bearer(token(key=OTHER_KEY))).status_code == 401
 def test_wrong_audience_rejected(): assert post(bearer(token(aud="anon"))).status_code == 401
 def test_wrong_issuer_rejected(): assert post(bearer(token(iss="https://evil.example/auth/v1"))).status_code == 401

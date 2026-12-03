@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
+import { supabase } from "./supabaseClient.js";
 
 const examples = [
   "The scale reads high after calibration. What should I check?",
@@ -57,7 +58,7 @@ function AssistantAnswer({ message }) {
   );
 }
 
-export default function App() {
+export default function App({ session }) {
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
@@ -84,12 +85,16 @@ export default function App() {
     setLoading(true);
 
     try {
-      const response = await fetch("/api/chat", {
+      const { data: tokenData } = await supabase.auth.getSession();
+const token = tokenData.session?.access_token;
+if (!token) { await supabase.auth.signOut(); return; }
+const response = await fetch("/api/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ question: trimmed, history }),
       });
-      if (!response.ok) {
+      if (response.status === 401) { await supabase.auth.signOut(); return; }
+if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
         throw new Error(problem.detail || "The server could not answer this question.");
       }
@@ -142,7 +147,7 @@ export default function App() {
         </div>
         <div className="sidebar-bottom">
           <div className="practice-note"><span className="note-sparkle">✳</span><strong>Practice workspace</strong><span>Using fictional troubleshooting examples only.</span></div>
-          <div className="sidebar-footer"><span className="avatar">I</span><span>Intern workspace<small>Local prototype</small></span></div>
+          <div className="sidebar-footer"><span className="avatar">{(session.user.email || "I")[0].toUpperCase()}</span><span>{session.user.email}<small>Signed in</small></span><button className="sign-out" onClick={() => supabase.auth.signOut()}>Sign out</button></div>
         </div>
       </aside>
 

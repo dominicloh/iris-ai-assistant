@@ -1,0 +1,154 @@
+{
+  "records": [
+    {
+      "id": "SYNTHETIC-SCALE-01",
+      "title": "Practice scale reading drift",
+      "text": "For a fictional kiosk, if the scale reads high again after calibration, confirm the reference object's known weight, make sure the platform is clear and level, and take several readings. Record whether the error is consistent or intermittent. If the difference persists, document it for a qualified technician; this record does not give a repair or recalibration procedure."
+    },
+    {
+      "id": "SYNTHETIC-SCALE-02",
+      "title": "Practice scale reading much lower than a reference",
+      "text": "For a fictional scale that reads far below a known reference, first verify the reference weight and units, then check the empty-platform zero reading. Place the same reference centrally and repeat several measurements, recording the displayed values and size of the difference. A large persistent discrepancy needs technical review; do not assume that changing a calibration value is the correct fix. No device-specific calibration steps are provided."
+    },
+    {
+      "id": "SYNTHETIC-SCALE-03",
+      "title": "Practice repeatability versus consistent scale bias",
+      "text": "A fictional scale may show a repeatable offset, where every reading differs by about the same amount, or poor repeatability, where readings vary between trials. Test the same known reference several times without changing it and record each result. This distinction helps describe the symptom to a technician, but it does not identify the faulty component or provide a recalibration procedure."
+    },
+    {
+      "id": "SYNTHETIC-SCALE-04",
+      "title": "Practice platform contact and levelling checks",
+      "text": "For a fictional platform scale, an uneven surface, something touching the weighing platform, or an object placed off centre can affect measurements. Visually check that the platform is clear, stable, and level, then repeat the measurement with a known reference placed consistently. Record the before-and-after readings. Do not open the enclosure or adjust internal hardware based on this practice record."
+    },
+    {
+      "id": "SYNTHETIC-SCALE-05",
+      "title": "Practice weight verification versus calibration",
+      "text": "Verification compares a scale reading with a known reference and documents the difference; calibration adjusts the instrument using an approved method. A failed verification alone does not tell an engineer which setting to change. For a fictional kiosk, record the reference, units, repeated readings, date, and conditions before requesting an approved calibration procedure from the responsible maintainer."
+    },
+    {
+      "id": "SYNTHETIC-SCALE-06",
+      "title": "Practice escalation for persistent weight error",
+      "text": "If a fictional scale remains outside the project's approved tolerance after basic external checks, stop treating repeated attempts as a repair. Record whether the error is high or low, its approximate magnitude, the known reference, the zero reading, and whether results are repeatable. Escalate through the local maintenance process. This record intentionally contains no company-specific tolerance, access code, or adjustment sequence."
+    },
+    {
+      "id": "SYNTHETIC-PPG-01",
+      "title": "Practice weak or noisy finger pulse waveform",
+      "text": "For a fictional finger optical sensor, a weak or noisy pulsatile waveform may be affected by finger placement, excessive pressure, movement, or insufficient settling time. Check these basic measurement conditions and repeat a test while recording whether clear pulses appear. Do not interpret a noisy waveform as a clinical result."
+    },
+    {
+      "id": "SYNTHETIC-PPG-02",
+      "title": "How a PPG pulse waveform can estimate pulse rate",
+      "text": "Photoplethysmography, or PPG, measures changes in detected light associated with pulsatile blood-volume changes. In a clean fictional recording, a peak detector can find successive pulse events, and the time between reliable pulses can be used to estimate pulse rate in beats per minute. Missed or extra peaks create incorrect estimates, so check signal quality and plausible pulse intervals before calculating or reporting a value."
+    },
+    {
+      "id": "SYNTHETIC-PPG-03",
+      "title": "PPG and oxygen saturation estimation",
+      "text": "Pulse oximetry commonly uses PPG measurements at two light wavelengths, often red and infrared, to estimate peripheral oxygen saturation (SpO2) through a calibrated relationship between their pulsatile and baseline components. A single generic PPG waveform does not by itself establish an accurate SpO2 value. Sensor design, calibration, and signal quality matter; this educational record supplies no clinical interpretation or device-specific formula."
+    },
+    {
+      "id": "SYNTHETIC-PPG-04",
+      "title": "PPG baseline drift and filtering concepts",
+      "text": "Slow changes in a PPG baseline can come from movement, changing contact, or other measurement conditions. For offline signal-analysis practice, a suitable high-pass or band-pass filter, or careful baseline estimation and subtraction, may reduce slow drift. Filter settings depend on sampling rate and the feature being measured; excessive filtering can change pulse shape or remove useful information. First inspect the raw waveform and address acquisition problems."
+    },
+    {
+      "id": "SYNTHETIC-PPG-05",
+      "title": "PPG motion artefacts and signal quality",
+      "text": "Finger movement and changing contact pressure can add fluctuations that resemble or hide PPG pulses. In a fictional system, compare a still recording with the noisy one, note placement and settling time, and mark segments with unreliable peaks as low quality. A signal-quality check can reject uncertain segments before pulse-rate processing; filtering alone cannot guarantee recovery of pulses lost during motion."
+    },
+    {
+      "id": "SYNTHETIC-PPG-06",
+      "title": "PPG peak detection and pulse interval checks",
+      "text": "A simple PPG processing pipeline can inspect the raw signal, reduce appropriate noise, locate candidate pulse peaks, and check the intervals and waveform quality before estimating pulse rate. A moving average may smooth short fluctuations, but too much smoothing can blur peaks. Pulse-to-pulse variability from PPG is often called pulse-rate variability and is not automatically interchangeable with ECG-derived heart-rate variability. This is a teaching example, not a validated device algorithm."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-01",
+      "title": "Practice receipt printer check",
+      "text": "For a fictional kiosk, if no receipt prints, first check whether a print was requested and whether paper is present. Note any visible printer error message. If the simple checks do not resolve the issue, record the symptom for further technical review; this record contains no internal wiring instructions."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-02",
+      "title": "Practice blank or faded thermal receipt",
+      "text": "If a fictional thermal printer feeds paper but the receipt is blank or faint, note whether the entire page or only some areas are affected. Check the paper type and loading orientation using the approved user guide and confirm that the roll is not exhausted. Record the result of a permitted test print. Do not infer a faulty print head or attempt an internal repair from this record alone."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-03",
+      "title": "Practice partial receipt or paper jam",
+      "text": "For a fictional printer that stops halfway through a receipt, note how far the paper advances and any visible jam or error indicator. Follow the printer's approved paper-handling instructions if accessible, then retry one permitted test print. Record whether the issue repeats with a fresh roll. This record does not authorise opening electrical compartments or forcing the mechanism."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-04",
+      "title": "Practice printer paper loading and feed",
+      "text": "A receipt printer can fail to feed if its paper roll is empty, installed incorrectly, or unable to move freely. For a fictional kiosk, check the visible paper supply and follow the approved loading instructions for that printer model. Observe the feed and record any displayed error. Do not guess the paper path or take apart an unfamiliar mechanism."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-05",
+      "title": "Practice print request versus printer failure",
+      "text": "If a fictional kiosk shows results but prints no receipt, distinguish an absent print request from a failed print attempt. Note whether the user pressed print, whether the interface acknowledged the request, and whether the printer showed any movement or error. These observations help locate which stage needs investigation; they are not evidence of a particular software or hardware fault."
+    },
+    {
+      "id": "SYNTHETIC-PRINT-06",
+      "title": "Practice intermittent printer fault logging",
+      "text": "For a fictional receipt printer that works sometimes, record the time, message on screen, paper condition, and whether the printer fed, partially printed, or did nothing on each attempt. Repeated observations can help a maintainer separate an intermittent request, feed, or print-quality problem. Escalate with the log rather than repeatedly printing sensitive information; this synthetic record contains no internal connection procedure."
+    },
+    {
+      "id": "SYNTHETIC-ECG-01",
+      "title": "Practice unstable contact waveform",
+      "text": "For a fictional hand contact signal, gaps or noise in the displayed waveform can occur when contact is inconsistent or the person moves. Check stable hand placement and repeat the acquisition only if appropriate. Record the observation; this record does not diagnose a medical condition."
+    },
+    {
+      "id": "SYNTHETIC-ECG-02",
+      "title": "ECG baseline wander and cautious filtering",
+      "text": "An ECG trace can slowly move up and down because of breathing, movement, or changing contact. In offline analysis, baseline estimation or a carefully chosen high-pass filter may reduce this wander. Filter choice depends on the intended measurement; overly aggressive filtering can distort clinically relevant waveform components. In a fictional kiosk, check contact and movement before treating filtering as a fix."
+    },
+    {
+      "id": "SYNTHETIC-ECG-03",
+      "title": "ECG periodic mains interference",
+      "text": "Regular high-frequency oscillation on an ECG may be related to electrical interference, although appearance alone cannot confirm its source. For a fictional recording, compare a clean and noisy trace and note nearby equipment or changes in setup. Offline analysis may use a targeted notch filter for known mains frequency, but filtering can also affect the waveform; no internal electrical work is described here."
+    },
+    {
+      "id": "SYNTHETIC-ECG-04",
+      "title": "ECG muscle noise and movement artefacts",
+      "text": "Muscle activity, movement, and unstable hand contact can obscure parts of an ECG waveform. For a fictional acquisition, ask for comfortable steady contact if appropriate, then repeat and compare signal quality. Some high-frequency noise can be reduced in offline analysis, but a filter cannot reconstruct missing signal reliably. Document unresolved noise instead of treating it as a diagnosis."
+    },
+    {
+      "id": "SYNTHETIC-ECG-05",
+      "title": "ECG R peaks and heart-rate estimation",
+      "text": "The R peaks of clear ECG QRS complexes mark successive ventricular electrical activations. A simple analysis can find reliable R peaks, calculate intervals between them, and estimate heart rate from those intervals. False or missed detections can make the estimate wrong, so review waveform quality and implausible intervals first. This fictional example gives no medical diagnosis."
+    },
+    {
+      "id": "SYNTHETIC-ECG-06",
+      "title": "ECG heart-rate variability and signal quality",
+      "text": "Heart-rate variability analysis uses differences between suitable successive ECG beat intervals. Missed R peaks, extra detections, artefacts, and unsuitable beats can distort the interval series. For a fictional teaching dataset, review the raw trace and beat detections before computing variability; a numerical HRV value without that quality check should not be interpreted clinically."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-01",
+      "title": "Practice unresponsive touch display",
+      "text": "For a fictional kiosk, if a touch screen does not respond, record whether the display is on, whether the entire screen or only one area is affected, and whether a visible error appears. Escalate persistent issues to a qualified maintainer. No reset sequence or company-specific repair procedure is provided here."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-02",
+      "title": "Practice blank screen versus no visible content",
+      "text": "If a fictional kiosk screen is blank, note whether a backlight or any status indicator is visible and whether the rest of the kiosk appears active. Record when the blank state began and any message shown beforehand. A blank display alone cannot distinguish power, display, and application problems; follow approved support procedures rather than guessing a reset sequence."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-03",
+      "title": "Practice one unresponsive touch-screen region",
+      "text": "If only part of a fictional touch screen fails to respond, note exactly which area is affected and whether the problem repeats on more than one screen. Compare with a functioning region using permitted on-screen controls, and record any visible damage or obstruction. Do not infer the cause or change touch calibration without an approved procedure."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-04",
+      "title": "Practice frozen interface after input",
+      "text": "For a fictional kiosk interface that appears frozen after a tap, note the last action, displayed screen, time, and whether any loading indicator or error appears. Record whether the same sequence reproduces the problem when it is appropriate to retry. Do not assume the touch sensor is broken merely because the software did not advance; escalate persistent failures with the observations."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-05",
+      "title": "Practice flickering or intermittent display",
+      "text": "If a fictional display flickers, dims, or temporarily disappears, record how often it occurs, whether touch remains responsive, and whether a visible error appears. Compare observations during idle and active use without opening the enclosure. Intermittent symptoms need review by a qualified maintainer; this record does not identify an internal component or provide a wiring procedure."
+    },
+    {
+      "id": "SYNTHETIC-DISPLAY-06",
+      "title": "Practice touch accuracy and screen condition",
+      "text": "For a fictional touch screen where taps seem to register in the wrong place, note which controls are affected and whether the pattern repeats. Check for obvious dirt or a screen protector obstruction using only approved cleaning guidance. Record the observations and request the device-specific touch calibration procedure if needed; this synthetic record does not provide one."
+    }
+  ]
+}

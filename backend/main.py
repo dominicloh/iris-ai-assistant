@@ -5,10 +5,11 @@ from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from openai import AuthenticationError, OpenAI, OpenAIError
 from pydantic import BaseModel, Field
 
+from auth import get_current_user
 from rag import answer_question
 
 # Prefer the key in this project's .env over an older key in the terminal.
@@ -37,7 +38,7 @@ class ChatReply(BaseModel):
 
 
 @app.post("/api/chat", response_model=ChatReply)
-def chat(request: ChatRequest) -> ChatReply:
+def chat(request: ChatRequest, user: dict = Depends(get_current_user)) -> ChatReply:
     if not request.question.strip():
         raise HTTPException(status_code=400, detail="Please enter a question.")
 

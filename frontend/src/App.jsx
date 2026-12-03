@@ -1,0 +1,203 @@
+import { useEffect, useRef, useState } from "react";
+
+const examples = [
+  "The scale reads high after calibration. What should I check?",
+  "The PPG waveform has no clear pulses. What should I check?",
+  "The printer did not produce a receipt. What should I check?",
+];
+
+function IrisMark({ small = false }) {
+  return (
+    <span className={small ? "iris-mark iris-mark-small" : "iris-mark"} aria-hidden="true">
+      <img src="/iris-logo.png" alt="" />
+    </span>
+  );
+}
+
+function ArrowIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 18V6m0 0-5 5m5-5 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+
+function PlusIcon() {
+  return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
+}
+
+function EmphasizedText({ text }) {
+  return String(text || "").split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={index}>{part.slice(2, -2)}</strong>
+      : part
+  );
+}
+
+function AssistantAnswer({ message }) {
+  const isRecord = message.answerType === "record_based";
+  const style = message.replyStyle || "initial_checks";
+  const points = message.recordPoints || [];
+  const suggestions = message.suggestions || [];
+  return (
+    <>
+      {isRecord && points.length > 0 && style !== "follow_up" && style !== "escalation" &&
+        <div className="answer-heading">From the practice record</div>}
+      <div className={message.error ? "message-text message-error" : "message-text"}>
+        <EmphasizedText text={message.text} />
+      </div>
+      {isRecord && points.length > 0 && <ul className="record-points">
+        {points.map((point, index) => <li key={index}><EmphasizedText text={point} /></li>)}
+      </ul>}
+      {isRecord && suggestions.length > 0 && <div className="ai-possibilities">
+        <div className="answer-heading">Other possibilities · AI suggestions</div>
+        <p>These are general ideas, not verified by the practice record or confirmed causes.</p>
+        <ul>{suggestions.map((idea, index) => <li key={index}><EmphasizedText text={idea} /></li>)}</ul>
+        {message.followUpQuestion && <p className="follow-up-question"><EmphasizedText text={message.followUpQuestion} /></p>}
+      </div>}
+      {message.followUpQuestion && (!isRecord || suggestions.length === 0) &&
+        <p className="follow-up-question"><EmphasizedText text={message.followUpQuestion} /></p>}
+    </>
+  );
+}
+
+export default function App() {
+  const [messages, setMessages] = useState([]);
+  const [question, setQuestion] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const endRef = useRef(null);
+  const inputRef = useRef(null);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
+
+  async function sendQuestion(text) {
+    const trimmed = text.trim();
+    if (!trimmed || loading) return;
+
+    const history = messages.filter((message) => !message.error).slice(-16).map((message) => ({
+      role: message.role,
+      content: message.role === "assistant"
+        ? [message.text, ...(message.recordPoints || [])].join(" ")
+        : message.text,
+    }));
+    setQuestion("");
+    setMessages((current) => [...current, { role: "user", text: trimmed }]);
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: trimmed, history }),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw new Error(problem.detail || "The server could not answer this question.");
+      }
+      const data = await response.json();
+      setMessages((current) => [...current, {
+        role: "assistant",
+        text: data.answer,
+        sources: data.sources || [],
+        answerType: data.answer_type,
+        replyStyle: data.reply_style,
+        recordPoints: data.record_points || [],
+        suggestions: data.suggestions || [],
+        followUpQuestion: data.follow_up_question || "",
+      }]);
+    } catch (error) {
+      setMessages((current) => [...current, {
+        role: "assistant",
+        text: error instanceof TypeError
+          ? "Cannot reach the Python backend. Check that it is running."
+          : error.message,
+        error: true,
+      }]);
+    } finally {
+      setLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    sendQuestion(question);
+  }
+
+  function startNewChat() {
+    setMessages([]);
+    setQuestion("");
+    setSidebarOpen(false);
+    inputRef.current?.focus();
+  }
+
+  return (
+    <div className="app-shell">
+      {sidebarOpen && <button className="mobile-scrim" aria-label="Close menu" onClick={() => setSidebarOpen(false)} />}
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div className="sidebar-top">
+          <div className="brand"><IrisMark /><span>Iris<span className="brand-period">.</span></span></div>
+          <button className="new-chat" onClick={startNewChat}><PlusIcon /> New chat</button>
+          <div className="sidebar-label">YOUR WORKSPACE</div>
+          <div className="workspace-item"><span className="workspace-dot" /> Engineering assistant</div>
+        </div>
+        <div className="sidebar-bottom">
+          <div className="practice-note"><span className="note-sparkle">✳</span><strong>Practice workspace</strong><span>Using fictional troubleshooting examples only.</span></div>
+          <div className="sidebar-footer"><span className="avatar">I</span><span>Intern workspace<small>Local prototype</small></span></div>
+        </div>
+      </aside>
+
+      <main className="main-panel">
+        <header className="topbar">
+          <button className="menu-button" onClick={() => setSidebarOpen(true)} aria-label="Open menu">☰</button>
+          <span className="top-tag"><span /> Prototype</span>
+        </header>
+
+        <div className="chat-scroll">
+          {messages.length === 0 ? (
+            <section className="welcome">
+              <p className="eyebrow">YOUR ENGINEERING COMPANION</p>
+              <h1>What can I help you with <em>today?</em></h1>
+              <p className="welcome-description">Ask about a troubleshooting situation. Iris will help you find a starting point in the practice knowledge base.</p>
+              <div className="suggestions">
+                {examples.map((example, index) => (
+                  <button key={example} onClick={() => sendQuestion(example)} className="suggestion">
+                    <span className="suggestion-icon">{["◎", "∿", "▣"][index]}</span>
+                    <span>{example}</span>
+                    <span className="suggestion-arrow">↗</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : (
+            <section className="conversation" aria-label="Conversation">
+              <div className="conversation-date">Current conversation</div>
+              {messages.map((message, index) => (
+                <article key={index} className={`message message-${message.role}`}>
+                  {message.role === "assistant" && <IrisMark small />}
+                  <div className="message-body">
+                    {message.role === "assistant" && <div className="message-author">Iris <span>· {message.answerType === "record_based" ? "Synthetic practice records" : message.answerType === "general" ? "General answer" : message.answerType === "insufficient" ? "Insufficient records" : "Status"}</span></div>}
+                    {message.role === "assistant" ? <AssistantAnswer message={message} /> : <div className="message-text">{message.text}</div>}
+                    {message.sources?.length > 0 && <details className="sources">
+                      <summary>View practice sources</summary>
+                      <div className="source-list">{message.sources.map((source) => <span className="source-pill" key={source}>{source}</span>)}</div>
+                    </details>}
+                  </div>
+                </article>
+              ))}
+              {loading && <div className="thinking"><IrisMark small /><span>Searching the practice knowledge base<span className="thinking-dots">...</span></span></div>}
+              <div ref={endRef} />
+            </section>
+          )}
+        </div>
+
+        <div className="composer-area">
+          <form className="composer" onSubmit={handleSubmit}>
+            <textarea ref={inputRef} value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); handleSubmit(event); } }} placeholder="Ask Iris about a troubleshooting issue..." aria-label="Your question" rows="1" disabled={loading} />
+            <div className="composer-bottom"><button aria-label="Send message" type="submit" disabled={!question.trim() || loading}><ArrowIcon /></button></div>
+          </form>
+          <p className="disclaimer">Iris is a learning prototype. Verify any troubleshooting guidance before acting.</p>
+        </div>
+      </main>
+    </div>
+  );
+}

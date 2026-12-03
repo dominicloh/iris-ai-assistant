@@ -1,0 +1,28 @@
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# Python environment and cache
+backend/.venv/
+.venv/
+venv/
+**/__pycache__/
+*.pyc
+
+# Environment variables and credentials
+.env
+.env.*
+!.env.example
+
+# Generated embeddings cache
+backend/embeddings-cache.json
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+#Records
+backend/kb.json

@@ -1,0 +1,37 @@
+/* Keep small interface text readable. */
+.welcome-description,
+.practice-note span:last-child { color: #635c6b; }
+.sidebar-footer small,
+.composer-hint,
+.disclaimer { color: #665e6c; }
+
+/* The iris-and-orbit mark is shared by the sidebar, welcome view, and replies. */
+.iris-mark img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+
+.answer-heading {
+  color: #70518b;
+  font-size: 12px;
+  font-weight: 700;
+  margin: 0 0 7px;
+}
+.record-points { margin: 10px 0 0; padding-left: 22px; line-height: 1.7; }
+.record-points li + li { margin-top: 7px; }
+.ai-possibilities {
+  margin-top: 16px;
+  padding: 13px 16px;
+  background: #f8f5fb;
+  border-left: 3px solid #b69bce;
+  border-radius: 0 9px 9px 0;
+}
+.ai-possibilities p { font-size: 12px; color: #625b6a; margin: 3px 0 8px; line-height: 1.55; }
+.ai-possibilities ul { margin: 0; padding-left: 20px; line-height: 1.65; }
+.ai-possibilities li + li { margin-top: 5px; }
+.follow-up-question { margin: 16px 0 0; line-height: 1.65; color: #5e4678; font-weight: 600; }
+.ai-possibilities .follow-up-question { font-size: 13px; margin: 13px 0 0; }
+.sources { display: block; margin-top: 14px; color: #6d5a7e; }
+.sources summary { cursor: pointer; width: fit-content; font-size: 12px; }
+.sources summary:hover { color: #513b68; }
+.source-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.composer-bottom button:disabled { background: #d9cfdf; cursor: not-allowed; }
+.composer textarea { resize: none; }
+.composer-bottom { justify-content: flex-end; }

@@ -1,4 +1,4 @@
-"""Small RAG pipeline: load records, embed, search, and ask GPT-4o."""
+﻿"""Small RAG pipeline: load records, embed, search, and ask GPT-4o."""
 
 import hashlib
 import json
@@ -9,12 +9,17 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+import kb
+
 HERE = Path(__file__).parent
 KB_FILE = HERE / "kb.json"
 CACHE_FILE = HERE / "embeddings-cache.json"
 EMBEDDING_MODEL = "text-embedding-3-small"
 ANSWER_MODEL = "gpt-4o"
 NO_ANSWER = "I don't have enough information in the synthetic practice records to answer that specific question."
+
+
+_MEMORY_VECTORS: dict[str, list[list[float]]] = {}  # search index, kept in memory
 
 
 class GroundedAnswer(BaseModel):
@@ -28,8 +33,8 @@ class GroundedAnswer(BaseModel):
 
 
 def load_records() -> list[dict]:
-    """Read the fictional documents from a local JSON file."""
-    return json.loads(KB_FILE.read_text(encoding="utf-8"))["records"]
+    """The knowledge-base records (from a local file or private Supabase Storage; see kb.py)."""
+    return kb.get_records()
 
 
 def record_text(record: dict) -> str:
@@ -44,17 +49,25 @@ def record_vectors(records: list[dict], client) -> list[list[float]]:
         json.dumps({"model": EMBEDDING_MODEL, "texts": texts}, ensure_ascii=False).encode("utf-8")
     ).hexdigest()
 
+    if fingerprint in _MEMORY_VECTORS:  # already built since the server started
+        return _MEMORY_VECTORS[fingerprint]
+
     if CACHE_FILE.exists():
         try:
             cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
             if cache["fingerprint"] == fingerprint and len(cache["vectors"]) == len(records):
+                _MEMORY_VECTORS[fingerprint] = cache["vectors"]
                 return cache["vectors"]
         except (OSError, ValueError, KeyError, TypeError):
             pass  # A damaged cache can be recreated from kb.json.
 
     result = client.embeddings.create(model=EMBEDDING_MODEL, input=texts)
     vectors = [item.embedding for item in sorted(result.data, key=lambda item: item.index)]
-    CACHE_FILE.write_text(json.dumps({"fingerprint": fingerprint, "vectors": vectors}), encoding="utf-8")
+    _MEMORY_VECTORS[fingerprint] = vectors
+    try:  # a disk copy only helps local development; hosting disks are wiped on each deploy
+        CACHE_FILE.write_text(json.dumps({"fingerprint": fingerprint, "vectors": vectors}), encoding="utf-8")
+    except OSError:
+        pass
     return vectors
 
 

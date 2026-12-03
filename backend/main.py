@@ -3,6 +3,7 @@
 import logging
 import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
@@ -13,13 +14,25 @@ from openai import AuthenticationError, OpenAI, OpenAIError
 from pydantic import BaseModel, Field, StringConstraints
 
 import db
+import kb
 from auth import get_current_user
-from rag import answer_question
+from rag import answer_question, load_records, record_vectors
 from titles import fallback_title, make_title
 
 # Prefer the key in this project's .env over an older key in the terminal.
 load_dotenv(Path(__file__).with_name(".env"), override=True)
-app = FastAPI(title="Iris practice API")
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Load the knowledge base and build its search index once at startup, so the first question is fast.
+    try:
+        if os.getenv("OPENAI_API_KEY"):
+            record_vectors(load_records(), OpenAI())
+    except Exception as exc:  # the server still starts; questions will report the problem
+        log.warning("knowledge base warm-up failed: %s: %s", type(exc).__name__, exc)
+    yield
+
+
+app = FastAPI(title="Iris practice API", lifespan=lifespan)
 log = logging.getLogger("iris")
 title_pool = ThreadPoolExecutor(max_workers=4)  # lets the title be written while the answer is being written
 
@@ -82,6 +95,9 @@ def chat(request: ChatRequest, background_tasks: BackgroundTasks, user: dict = D
         # For a new chat, write its title at the same time as the answer, so it adds no waiting.
         title_job = title_pool.submit(make_title, client, request.question) if is_new else None
         result = answer_question(request.question, client, history=history)
+    except kb.KbError as exc:
+        log.warning("knowledge base unavailable: %s", exc)
+        raise HTTPException(status_code=503, detail="The knowledge base is unavailable. Try again shortly.") from exc
     except AuthenticationError as exc:
         raise HTTPException(
             status_code=502,

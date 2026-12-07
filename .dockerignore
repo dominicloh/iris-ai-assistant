@@ -1,0 +1,11 @@
+﻿.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+backend/kb.json
+backend/embeddings-cache.json
+backend/tests

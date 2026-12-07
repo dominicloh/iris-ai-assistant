@@ -17,6 +17,7 @@ import db
 import kb
 from auth import get_current_user
 from rag import answer_question, load_records, record_vectors
+from spa import mount_frontend
 from titles import fallback_title, make_title
 
 # Prefer the key in this project's .env over an older key in the terminal.
@@ -173,3 +174,13 @@ def delete_conversation(conversation_id: UUID, user: dict = Depends(get_current_
     except db.DbError as exc:
         log.warning("delete failed: %s", exc)
         raise store_unavailable() from exc
+
+
+@app.get("/api/health")
+def health() -> dict:
+    """For the hosting platform's health check. No sign-in, and it reveals nothing."""
+    return {"status": "ok"}
+
+
+# MUST stay last: serves the built React app for every address that is not an /api route.
+mount_frontend(app, Path(os.getenv("FRONTEND_DIST", Path(__file__).parent.parent / "frontend" / "dist")))

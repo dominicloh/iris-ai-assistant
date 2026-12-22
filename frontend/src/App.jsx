@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState } from "react";
 import { supabase } from "./supabaseClient.js";
 import ConversationList from "./ConversationList.jsx";
+import AnswerImages from "./AnswerImages.jsx";
 import { deleteConversation, loadConversation, renameConversation } from "./api.js";
 import { useConversations } from "./useConversations.js";
 
@@ -39,16 +40,18 @@ function AssistantAnswer({ message }) {
   const style = message.replyStyle || "initial_checks";
   const points = message.recordPoints || [];
   const suggestions = message.suggestions || [];
+  const List = style === "walkthrough" ? "ol" : "ul";
   return (
     <>
-      {isRecord && points.length > 0 && style !== "follow_up" && style !== "escalation" &&
+      {isRecord && points.length > 0 && style !== "follow_up" && style !== "escalation" && style !== "walkthrough" &&
         <div className="answer-heading">From the practice record</div>}
       <div className={message.error ? "message-text message-error" : "message-text"}>
         <EmphasizedText text={message.text} />
       </div>
-      {isRecord && points.length > 0 && <ul className="record-points">
+      {isRecord && points.length > 0 && <List className="record-points">
         {points.map((point, index) => <li key={index}><EmphasizedText text={point} /></li>)}
-      </ul>}
+      </List>}
+      {isRecord && <AnswerImages images={message.images} />}
       {isRecord && suggestions.length > 0 && <div className="ai-possibilities">
         <div className="answer-heading">Other possibilities · AI suggestions</div>
         <p>These are general ideas, not verified by the practice record or confirmed causes.</p>
@@ -117,6 +120,7 @@ if (!response.ok) {
         recordPoints: data.record_points || [],
         suggestions: data.suggestions || [],
         followUpQuestion: data.follow_up_question || "",
+        images: data.images || [],
       }]);
     } catch (error) {
       setMessages((current) => [...current, {
@@ -183,7 +187,7 @@ if (!response.ok) {
           <ConversationList conversations={conversations} listError={listError} activeId={conversationId} onOpen={openConversation} onDelete={deleteChat} onRename={renameChat} />
         </div>
         <div className="sidebar-bottom">
-          <div className="practice-note"><span className="note-sparkle">✳</span><strong>Practice workspace</strong><span>Using fictional troubleshooting examples only.</span></div>
+          <div className="practice-note"><span className="note-sparkle">✳</span><strong>Practice workspace</strong><span>Answers come from the Iris knowledge base.</span></div>
           <div className="sidebar-footer"><span className="avatar">{(session.user.email || "I")[0].toUpperCase()}</span><span>{session.user.email}<small>Signed in</small></span><button className="sign-out" onClick={() => supabase.auth.signOut()}>Sign out</button></div>
         </div>
       </aside>
@@ -217,7 +221,7 @@ if (!response.ok) {
                 <article key={index} className={`message message-${message.role}`}>
                   {message.role === "assistant" && <IrisMark small />}
                   <div className="message-body">
-                    {message.role === "assistant" && <div className="message-author">Iris <span>· {message.answerType === "record_based" ? "Synthetic practice records" : message.answerType === "general" ? "General answer" : message.answerType === "insufficient" ? "Insufficient records" : "Status"}</span></div>}
+                    {message.role === "assistant" && <div className="message-author">Iris <span>· {message.answerType === "record_based" ? "Knowledge base" : message.answerType === "general" ? "General answer" : message.answerType === "insufficient" ? "Insufficient records" : "Status"}</span></div>}
                     {message.role === "assistant" ? <AssistantAnswer message={message} /> : <div className="message-text">{message.text}</div>}
                     {message.sources?.length > 0 && <details className="sources">
                       <summary>View practice sources</summary>

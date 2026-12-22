@@ -30,6 +30,7 @@ function toScreenMessage(row) {
     recordPoints: meta.record_points || [],
     suggestions: meta.suggestions || [],
     followUpQuestion: meta.follow_up_question || "",
+    images: meta.images || [],
   };
 }
 

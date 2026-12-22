@@ -16,6 +16,8 @@ from pathlib import Path
 
 import httpx
 
+import images
+
 HERE = Path(__file__).parent
 log = logging.getLogger("iris")
 _client = httpx.Client(timeout=30)
@@ -33,6 +35,7 @@ def _parse(text: str, origin: str) -> list[dict]:
         records = json.loads(text)["records"]
         for record in records:
             record["id"], record["title"], record["text"]  # all three must exist
+            record["images"] = images.parse_list(record.get("images"), record["id"])  # optional pictures
     except (ValueError, KeyError, TypeError) as exc:
         raise KbError(f"{origin} is not a valid knowledge base file ({type(exc).__name__})") from exc
     return records

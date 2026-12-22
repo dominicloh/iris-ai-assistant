@@ -14,6 +14,7 @@ from openai import AuthenticationError, OpenAI, OpenAIError
 from pydantic import BaseModel, Field, StringConstraints
 
 import db
+import images
 import kb
 from auth import get_current_user
 from rag import answer_question, load_records, record_vectors
@@ -61,6 +62,7 @@ class ChatReply(BaseModel):
     record_points: list[str]
     suggestions: list[str]
     follow_up_question: str
+    images: list[dict] = Field(default_factory=list)  # each: file, caption, url
     conversation_id: str | None = None
     title: str | None = None  # set for a new conversation
 
@@ -96,6 +98,9 @@ def chat(request: ChatRequest, background_tasks: BackgroundTasks, user: dict = D
         # For a new chat, write its title at the same time as the answer, so it adds no waiting.
         title_job = title_pool.submit(make_title, client, request.question) if is_new else None
         result = answer_question(request.question, client, history=history)
+        result.setdefault("images", [])  # picture names for the cited records (chosen in rag.py)
+        log.warning("answer used records %s; pictures %s", result.get("sources"), [i["file"] for i in result["images"]])
+        result.setdefault("images", [])  # picture names for the cited records (chosen in rag.py)
     except kb.KbError as exc:
         log.warning("knowledge base unavailable: %s", exc)
         raise HTTPException(status_code=503, detail="The knowledge base is unavailable. Try again shortly.") from exc
@@ -119,7 +124,9 @@ def chat(request: ChatRequest, background_tasks: BackgroundTasks, user: dict = D
             title = fallback_title(request.question)
     background_tasks.add_task(save_exchange, token, conversation_id, title,
                               request.question.strip(), result)
-    return ChatReply(**result, conversation_id=conversation_id, title=title)
+    # Short-lived links, made fresh for this reply. Only the file names are saved with the chat.
+    reply = {**result, "images": images.sign(result["images"])}
+    return ChatReply(**reply, conversation_id=conversation_id, title=title)
 
 
 def save_exchange(token: str, conversation_id: str, new_title: str | None, question: str, result: dict) -> None:
@@ -128,7 +135,7 @@ def save_exchange(token: str, conversation_id: str, new_title: str | None, quest
         if new_title is not None:  # only set for a brand-new conversation
             db.create_conversation(token, new_title, conversation_id)
         meta = {key: result[key] for key in
-                ("sources", "answer_type", "reply_style", "record_points", "suggestions", "follow_up_question")}
+                ("sources", "answer_type", "reply_style", "record_points", "suggestions", "follow_up_question", "images")}
         db.save_exchange(token, conversation_id, question, result["answer"], meta)
     except db.DbError as exc:
         log.warning("could not save conversation: %s", exc)
@@ -149,7 +156,8 @@ def get_conversation(conversation_id: UUID, user: dict = Depends(get_current_use
         conversation = db.get_conversation(user["token"], str(conversation_id))
         if conversation is None:
             raise HTTPException(status_code=404, detail="Conversation not found.")
-        return {**conversation, "messages": db.list_messages(user["token"], str(conversation_id))}
+        messages = db.list_messages(user["token"], str(conversation_id))
+        return {**conversation, "messages": images.link_messages(messages)}
     except db.DbError as exc:
         log.warning("load failed: %s", exc)
         raise store_unavailable() from exc

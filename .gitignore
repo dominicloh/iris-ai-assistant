@@ -12,6 +12,7 @@ venv/
 # Environment variables and credentials
 .env
 .env.*
+.env.local
 !.env.example
 
 # Generated embeddings cache
@@ -27,3 +28,6 @@ Thumbs.db
 #Records
 backend/kb.json
 backend/kb.json
+
+# Private working copies of knowledge-base drafts
+*.draft.json

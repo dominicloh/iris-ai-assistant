@@ -3,7 +3,7 @@
 import logging
 import re
 
-TITLE_MODEL = "gpt-4o-mini"
+TITLE_MODEL = "gpt-6-luna"
 log = logging.getLogger("iris")
 
 
@@ -16,7 +16,8 @@ def make_title(client, question: str) -> str:
     try:
         response = client.responses.create(
             model=TITLE_MODEL,
-            max_output_tokens=30,
+            max_output_tokens=60,
+            reasoning={"effort": "none"},
             input=[
                 {"role": "system", "content": (
                     "Write a short title (3 to 6 words) for a chat that begins with the user's message. "

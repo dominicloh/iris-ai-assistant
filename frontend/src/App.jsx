@@ -28,11 +28,11 @@ function PlusIcon() {
 }
 
 function EmphasizedText({ text }) {
-  return String(text || "").split(/(\*\*[^*]+\*\*)/g).map((part, index) =>
-    part.startsWith("**") && part.endsWith("**")
-      ? <strong key={index}>{part.slice(2, -2)}</strong>
-      : part
-  );
+  return String(text || "").split(/(\*\*[^*]+\*\*|`[^`\n]+`)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
+    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) return <code className="iris-command" key={index}>{part.slice(1, -1)}</code>;
+    return part;
+  });
 }
 
 function AssistantAnswer({ message }) {

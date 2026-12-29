@@ -30,7 +30,12 @@ function PlusIcon() {
 function EmphasizedText({ text }) {
   return String(text || "").split(/(\*\*[^*]+\*\*|`[^`\n]+`)/g).map((part, index) => {
     if (part.startsWith("**") && part.endsWith("**")) return <strong key={index}>{part.slice(2, -2)}</strong>;
-    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) return <code className="iris-command" key={index}>{part.slice(1, -1)}</code>;
+    if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) {
+      // Each word of a command is one unit, so a line break can only happen between words.
+      const words = part.slice(1, -1).split(/(\s+)/).map((piece, i) =>
+        piece === "" || /^\s+$/.test(piece) ? piece : <span className="iris-token" key={i}>{piece}</span>);
+      return <code className="iris-command" key={index}>{words}</code>;
+    }
     return part;
   });
 }

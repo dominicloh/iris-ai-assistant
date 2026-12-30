@@ -37,3 +37,10 @@
 .composer-bottom { justify-content: flex-end; }
 .iris-command { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-weight: 700; font-size: 0.92em; background: #efe9f5; color: #4a3566; border: 1px solid #ded3e9; border-radius: 6px; padding: 1px 6px; white-space: pre-wrap; }
 .iris-token { white-space: nowrap; }
+
+/* Numbers line up in one column in every reply. */
+.message-text, .record-points, .ai-possibilities { font-variant-numeric: tabular-nums; }
+.iris-steps { margin: 8px 0; white-space: normal; }
+.iris-step { display: grid; grid-template-columns: 1.8em 1fr; align-items: baseline; }
+.iris-step + .iris-step { margin-top: 6px; }
+.iris-step-number { text-align: left; }

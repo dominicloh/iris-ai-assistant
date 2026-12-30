@@ -40,6 +40,48 @@ function EmphasizedText({ text }) {
   });
 }
 
+// Numbered lines in a reply ("1. ..." or "2) ...") become one list: the numbers share a column
+// and a wrapped line lines up under the text.
+function AnswerText({ text }) {
+  const lines = String(text || "").split("\n");
+  const stepOf = (line) => {
+    const match = (line || "").match(/^\s*(\d{1,2})[.)]\s+(.+)$/);
+    return match ? { number: match[1], body: match[2] } : null;
+  };
+  const blocks = [];
+  for (let i = 0; i < lines.length; i++) {
+    const step = stepOf(lines[i]);
+    const last = blocks[blocks.length - 1];
+    if (step) {
+      if (last && last.type === "steps") last.items.push(step);
+      else blocks.push({ type: "steps", items: [step] });
+    } else if (lines[i].trim() === "" && last && last.type === "steps") {
+      // A blank line between two numbered lines keeps them in the same list.
+      let next = i + 1;
+      while (next < lines.length && lines[next].trim() === "") next++;
+      if (next < lines.length && stepOf(lines[next])) continue;
+      blocks.push({ type: "text", lines: [lines[i]] });
+    } else if (last && last.type === "text") last.lines.push(lines[i]);
+    else blocks.push({ type: "text", lines: [lines[i]] });
+  }
+  return blocks.map((block, index) => {
+    if (block.type === "steps") {
+      return (
+        <div className="iris-steps" key={index}>
+          {block.items.map((item, n) => (
+            <div className="iris-step" key={n}>
+              <span className="iris-step-number">{item.number}.</span>
+              <span className="iris-step-body"><EmphasizedText text={item.body} /></span>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const joined = block.lines.join("\n").replace(/^\n+|\n+$/g, "");
+    return joined ? <div key={index}><EmphasizedText text={joined} /></div> : null;
+  });
+}
+
 function AssistantAnswer({ message }) {
   const isRecord = message.answerType === "record_based";
   const style = message.replyStyle || "initial_checks";
@@ -51,7 +93,7 @@ function AssistantAnswer({ message }) {
       {isRecord && points.length > 0 && style !== "follow_up" && style !== "escalation" && style !== "walkthrough" &&
         <div className="answer-heading">From the practice record</div>}
       <div className={message.error ? "message-text message-error" : "message-text"}>
-        <EmphasizedText text={message.text} />
+        <AnswerText text={message.text} />
       </div>
       {isRecord && points.length > 0 && <List className="record-points">
         {points.map((point, index) => <li key={index}><EmphasizedText text={point} /></li>)}

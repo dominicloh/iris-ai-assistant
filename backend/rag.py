@@ -25,11 +25,23 @@ _MEMORY_VECTORS: dict[str, list[list[float]]] = {}  # search index, kept in memo
 
 class GroundedAnswer(BaseModel):
     answer_type: Literal["general", "record_based", "insufficient"]
-    reply_style: Literal["explanation", "initial_checks", "follow_up", "escalation", "walkthrough"] = Field(description="Choose the shape based on the question and the conversation so far. Use walkthrough for hands-on how-to tasks.")
-    answer: str = Field(description="The useful answer in natural prose. For short follow-ups, this may be the entire reply. No source IDs.")
-    record_points: list[str] = Field(description="Optional, zero to four distinct supported points (up to ten ordered steps for a walkthrough). Use only when a list genuinely improves readability. No source IDs.")
-    suggestions: list[str] = Field(description="Usually empty. Only distinct, relevant tentative ideas beyond the records for troubleshooting. Never repeat the answer or record_points. No source IDs in the text.")
-    follow_up_question: str = Field(description="One useful short question, or an empty string. Never include it in answer.")
+    reply_style: Literal[
+        "explanation", "initial_checks", "follow_up", "escalation", "walkthrough"
+    ] = Field(
+        description="Choose the shape based on the question and the conversation so far. Use walkthrough for hands-on how-to tasks."
+    )
+    answer: str = Field(
+        description="The useful answer in natural prose. For short follow-ups, this may be the entire reply. No source IDs."
+    )
+    record_points: list[str] = Field(
+        description="Optional, zero to four distinct supported points (up to ten ordered steps for a walkthrough). Use only when a list genuinely improves readability. No source IDs."
+    )
+    suggestions: list[str] = Field(
+        description="Usually empty. Only distinct, relevant tentative ideas beyond the records for troubleshooting. Never repeat the answer or record_points. No source IDs in the text."
+    )
+    follow_up_question: str = Field(
+        description="One useful short question, or an empty string. Never include it in answer."
+    )
     source_ids: list[str]
 
 
@@ -47,7 +59,9 @@ def record_vectors(records: list[dict], client) -> list[list[float]]:
     """Embed records once; reuse saved vectors until the records change."""
     texts = [record_text(record) for record in records]
     fingerprint = hashlib.sha256(
-        json.dumps({"model": EMBEDDING_MODEL, "texts": texts}, ensure_ascii=False).encode("utf-8")
+        json.dumps(
+            {"model": EMBEDDING_MODEL, "texts": texts}, ensure_ascii=False
+        ).encode("utf-8")
     ).hexdigest()
 
     if fingerprint in _MEMORY_VECTORS:  # already built since the server started
@@ -56,17 +70,24 @@ def record_vectors(records: list[dict], client) -> list[list[float]]:
     if CACHE_FILE.exists():
         try:
             cache = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
-            if cache["fingerprint"] == fingerprint and len(cache["vectors"]) == len(records):
+            if cache["fingerprint"] == fingerprint and len(cache["vectors"]) == len(
+                records
+            ):
                 _MEMORY_VECTORS[fingerprint] = cache["vectors"]
                 return cache["vectors"]
         except (OSError, ValueError, KeyError, TypeError):
             pass  # A damaged cache can be recreated from kb.json.
 
     result = client.embeddings.create(model=EMBEDDING_MODEL, input=texts)
-    vectors = [item.embedding for item in sorted(result.data, key=lambda item: item.index)]
+    vectors = [
+        item.embedding for item in sorted(result.data, key=lambda item: item.index)
+    ]
     _MEMORY_VECTORS[fingerprint] = vectors
     try:  # a disk copy only helps local development; hosting disks are wiped on each deploy
-        CACHE_FILE.write_text(json.dumps({"fingerprint": fingerprint, "vectors": vectors}), encoding="utf-8")
+        CACHE_FILE.write_text(
+            json.dumps({"fingerprint": fingerprint, "vectors": vectors}),
+            encoding="utf-8",
+        )
     except OSError:
         pass
     return vectors
@@ -84,7 +105,11 @@ def search(question: str, records: list[dict], client, top_k: int = 3) -> list[d
     if not records:
         return []
     vectors = record_vectors(records, client)
-    question_vector = client.embeddings.create(model=EMBEDDING_MODEL, input=question).data[0].embedding
+    question_vector = (
+        client.embeddings.create(model=EMBEDDING_MODEL, input=question)
+        .data[0]
+        .embedding
+    )
     ranked = sorted(
         zip(records, vectors),
         key=lambda pair: cosine_similarity(question_vector, pair[1]),
@@ -103,7 +128,12 @@ def record_answer_text(value: str, has_points: bool) -> str:
     """Keep a model-written checklist from appearing twice when points are separate."""
     answer = without_inline_ids(value)
     if has_points:
-        answer = re.split(r"\s+(?=\d+[.)]\s)|\n\s*[-•]\s|\bSuggestions\s*:", answer, maxsplit=1, flags=re.I)[0].strip()
+        answer = re.split(
+            r"\s+(?=\d+[.)]\s)|\n\s*[-•]\s|\bSuggestions\s*:",
+            answer,
+            maxsplit=1,
+            flags=re.I,
+        )[0].strip()
     return answer or "Here is what the knowledge base record supports."
 
 
@@ -116,12 +146,17 @@ def restore_commands(text: str, records: list[dict]) -> str:
     for record in records:
         for span in COMMAND_SPAN.findall(record.get("text", "")):
             exact.setdefault(re.sub(r"\s+", "", span), span)
-    return COMMAND_SPAN.sub(lambda m: "`" + exact.get(re.sub(r"\s+", "", m.group(1)), m.group(1)) + "`", text)
+    return COMMAND_SPAN.sub(
+        lambda m: "`" + exact.get(re.sub(r"\s+", "", m.group(1)), m.group(1)) + "`",
+        text,
+    )
 
 
 def compact_record_layout(answer: str, points: list[str]) -> tuple[str, list[str]]:
     """Clean the model's optional points without forcing a fixed layout."""
-    cleaned_points = [without_inline_ids(point) for point in points if without_inline_ids(point)]
+    cleaned_points = [
+        without_inline_ids(point) for point in points if without_inline_ids(point)
+    ]
     text = record_answer_text(answer, bool(cleaned_points))
     return text, cleaned_points
 
@@ -132,10 +167,17 @@ def retrieval_question(question: str, recent: list[dict]) -> str:
     if not user_turns:
         return question
     # A fresh subject should not inherit the last troubleshooting topic.
-    topics = r"\b(printer|receipt|paper|scale|weight|ppg|ecg|screen|display|linear algebra|kiosk|height|power|handgrips?|handles?|antennas?|wifi|module)\b"
-    if re.search(topics, question, re.I) and question.endswith("?") and not re.search(r"\b(it|that|still|same|those|these|again)\b", question, re.I):
+    topics = r"\b(printer|receipt|paper|scale|weight|ppg|ecg|screen|display|linear algebra|kiosk|height|power|handgrips?|handles?|antennas?|wifi|module|terminal|sudo|chmod|scripts?|update|updating|calibrat\w*|monitor|camera|touch\w*|frozen|freez\w*|clean\w*|nginx|config|hm-deploy|health_machine|dist|start\.sh|close\.sh|update\.sh)\b"
+    if (
+        re.search(topics, question, re.I)
+        and question.endswith("?")
+        and not re.search(r"\b(it|that|still|same|those|these|again)\b", question, re.I)
+    ):
         return question
-    anchor = next((turn for turn in reversed(user_turns) if re.search(topics, turn, re.I)), user_turns[-1])
+    anchor = next(
+        (turn for turn in reversed(user_turns) if re.search(topics, turn, re.I)),
+        user_turns[-1],
+    )
     return f"{question}\n{anchor}"
 
 
@@ -145,10 +187,13 @@ def answer_question(question: str, client, history: list[dict] | None = None) ->
     matches = search(retrieval_question(question, recent), records, client)
 
     # Retrieved records are optional context. GPT-4o also answers general questions.
-    context = "\n\n".join(
-        f"ID: {record['id']}\nTitle: {record['title']}\nText: {record['text']}"
-        for record in matches
-    ) or "No practice records available."
+    context = (
+        "\n\n".join(
+            f"ID: {record['id']}\nTitle: {record['title']}\nText: {record['text']}"
+            for record in matches
+        )
+        or "No practice records available."
+    )
     response = client.responses.parse(
         model=ANSWER_MODEL,
         reasoning={"effort": "none"},
@@ -237,23 +282,55 @@ def answer_question(question: str, client, history: list[dict] | None = None) ->
 
     parsed = response.output_parsed
     if parsed is None or parsed.answer_type == "insufficient":
-        return {"answer": NO_ANSWER, "sources": [], "answer_type": "insufficient",
-                "reply_style": "escalation", "record_points": [], "suggestions": [], "follow_up_question": ""}
+        return {
+            "answer": NO_ANSWER,
+            "sources": [],
+            "answer_type": "insufficient",
+            "reply_style": "escalation",
+            "record_points": [],
+            "suggestions": [],
+            "follow_up_question": "",
+        }
 
     if parsed.answer_type == "general":
         # No approved FaceAI records exist in this practice build.
         if re.search(r"\b(face\s*ai|faceai|fastscan)\b", question, flags=re.IGNORECASE):
-            return {"answer": NO_ANSWER, "sources": [], "answer_type": "insufficient",
-                    "reply_style": "escalation", "record_points": [], "suggestions": [], "follow_up_question": ""}
-        return {"answer": without_inline_ids(parsed.answer), "sources": [], "answer_type": "general",
-                "reply_style": "explanation", "record_points": [], "suggestions": [], "follow_up_question": parsed.follow_up_question}
+            return {
+                "answer": NO_ANSWER,
+                "sources": [],
+                "answer_type": "insufficient",
+                "reply_style": "escalation",
+                "record_points": [],
+                "suggestions": [],
+                "follow_up_question": "",
+            }
+        return {
+            "answer": without_inline_ids(parsed.answer),
+            "sources": [],
+            "answer_type": "general",
+            "reply_style": "explanation",
+            "record_points": [],
+            "suggestions": [],
+            "follow_up_question": parsed.follow_up_question,
+        }
 
     # Never show source IDs that were not actually retrieved from kb.json.
     allowed = {record["id"] for record in matches}
-    used_ids = list(dict.fromkeys(source_id for source_id in parsed.source_ids if source_id in allowed))
+    used_ids = list(
+        dict.fromkeys(
+            source_id for source_id in parsed.source_ids if source_id in allowed
+        )
+    )
     if not used_ids:
-        return {"answer": NO_ANSWER, "sources": [], "answer_type": "insufficient",
-                "reply_style": "escalation", "record_points": [], "suggestions": [], "follow_up_question": ""}
+        return {
+            "answer": NO_ANSWER,
+            "sources": [],
+            "answer_type": "insufficient",
+            "reply_style": "escalation",
+            "record_points": [],
+            "suggestions": [],
+            "follow_up_question": "",
+        }
     style = parsed.reply_style
     if style in ("follow_up", "escalation"):
         answer, points = without_inline_ids(parsed.answer), []
@@ -263,9 +340,26 @@ def answer_question(question: str, client, history: list[dict] | None = None) ->
     answer = restore_commands(answer, cited)
     points = [restore_commands(point, cited) for point in points]
     # A how-to answer follows ONE procedure, so show only the best-matching cited record's pictures.
-    picture_ids = [next(r["id"] for r in matches if r["id"] in used_ids)] if style == "walkthrough" else used_ids
-    return {"answer": answer, "sources": used_ids, "images": images.pick_for_sources(matches, picture_ids),
-            "answer_type": "record_based", "reply_style": style,
-            "record_points": points,
-            "suggestions": [without_inline_ids(idea) for idea in parsed.suggestions if without_inline_ids(idea)] if style == "initial_checks" else [],
-            "follow_up_question": without_inline_ids(parsed.follow_up_question) if style != "escalation" else ""}
+    picture_ids = (
+        [next(r["id"] for r in matches if r["id"] in used_ids)]
+        if style == "walkthrough"
+        else used_ids
+    )
+    return {
+        "answer": answer,
+        "sources": used_ids,
+        "images": images.pick_for_sources(matches, picture_ids),
+        "answer_type": "record_based",
+        "reply_style": style,
+        "record_points": points,
+        "suggestions": [
+            without_inline_ids(idea)
+            for idea in parsed.suggestions
+            if without_inline_ids(idea)
+        ]
+        if style == "initial_checks"
+        else [],
+        "follow_up_question": without_inline_ids(parsed.follow_up_question)
+        if style != "escalation"
+        else "",
+    }
